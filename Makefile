@@ -3,13 +3,13 @@ CLANG   := clang
 CC      := gcc
 ARCH    := $(shell uname -m | sed 's/x86_64/x86/' | sed 's/aarch64/arm64/')
 
-# Use locally-built libbpf if present (newer than system package), else fall back to pkg-config
-LIBBPF_LOCAL  := /tmp/libbpf-install/usr/lib64
-LIBBPF_BUILD  := /tmp/libbpf-build
+# Prefer the locally-installed libbpf 1.8 (needed for OrbStack kernel BTF),
+# fall back to the system package if absent.
+LIBBPF_STATIC := /usr/local/lib/libbpf.a
 
-ifneq ($(wildcard $(LIBBPF_BUILD)/libbpf.a),)
-LIBBPF_CFLAGS := -I$(LIBBPF_LOCAL)/../include
-LIBBPF_LIBS   := $(LIBBPF_BUILD)/libbpf.a -lelf -lz
+ifneq ($(wildcard $(LIBBPF_STATIC)),)
+LIBBPF_CFLAGS := -I/usr/local/include
+LIBBPF_LIBS   := $(LIBBPF_STATIC) -lelf -lz
 else
 LIBBPF_CFLAGS := $(shell pkg-config --cflags libbpf)
 LIBBPF_LIBS   := $(shell pkg-config --libs libbpf)

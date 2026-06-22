@@ -3,14 +3,7 @@
 #include <unistd.h>
 #include <bpf/libbpf.h>
 #include "tracer.skel.h"
-
-#define TASK_COMM_LEN 16
-
-struct event {
-    unsigned int pid;
-    char comm[TASK_COMM_LEN];
-    char filename[64];
-};
+#include "tracer.h"
 
 static volatile int running = 1;
 
@@ -18,6 +11,8 @@ static void handle_signal(int sig) { running = 0; }
 
 static int handle_event(void *ctx, void *data, size_t sz)
 {
+    if (sz < sizeof(struct event))
+        return 0;
     struct event *e = data;
     printf("PID %-6u  COMM %-16s  EXEC %s\n", e->pid, e->comm, e->filename);
     return 0;
@@ -71,5 +66,5 @@ int main(void)
     ring_buffer__free(rb);
 cleanup:
     tracer_bpf__destroy(skel);
-    return err < 0 ? -err : 0;
+    return err < 0 ? 1 : 0;
 }
